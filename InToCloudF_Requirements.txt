@@ -1,0 +1,26 @@
+InToCloudF — Requirements ledger
+
+IMPLEMENTED IN SOURCE
+- Independent Android project named InToCloudF.
+- Connect to a named Cloudflare Worker using Account ID, Worker Name and API Token.
+- Select local file named exactly index.js.
+- File Info: local file name/size and up to five Cloudflare version records.
+- Replace: upload index.js as a new version without deploying.
+- Deploy: explicitly deploy the staged version to 100% traffic.
+- Display Cloudflare API success/failure messages.
+- No Delete button.
+- No management of other files, folders, projects, DNS, or Secrets.
+- GitHub Actions push trigger for all branches and workflow_dispatch.
+- Java/Kotlin target 17.
+
+NOT IMPLEMENTED
+- Editing Worker bindings, secrets, routes, custom domains, or compatibility settings.
+- Downloading the remote source code.
+- Rollback UI or traffic-splitting controls.
+- Automated post-deploy URL health checks.
+
+PARTIAL / NEEDS TESTING
+- Cloudflare connection, version upload, and deployment must be tested with the user's real Account ID, Worker name and API Token.
+- GitHub Actions build must be run in the user's repository.
+- File Info metadata availability depends on the Cloudflare API response and token permissions.
+- The project source has not been built with Gradle in this environment; no APK build success is claimed.
