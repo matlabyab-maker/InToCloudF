@@ -1,4 +1,4 @@
-name: Android Build
+Enter file contents herename: Android Build
 
 on:
   push:
@@ -20,6 +20,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # Do not request the obsolete SDK package named "tools".
+          packages: platform-tools
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
