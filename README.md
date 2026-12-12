@@ -36,3 +36,7 @@ Before uploading a new `index.js`, InToCloudF now reads the Worker settings and 
 Use **Configuration Check** before Replace to see binding names/types and counts. Secret values are intentionally never shown. After Replace, the app checks the staged version's binding metadata and blocks Deploy if it cannot verify that the binding count has been retained. Replace still does not deploy automatically.
 
 The Cloudflare API token needs account-scoped **Workers Scripts Read** and **Workers Scripts Write** permissions. The app does not need account-wide administrator access. If a Secret or binding was already deleted before using this version, `keep_bindings` cannot recreate it; restore it once in the Cloudflare dashboard first.
+
+
+### Replace safety correction (1.1.1)
+The Replace request now derives `keep_bindings` from the binding types currently attached to the Worker. It does not send `inherit` as a keep-bindings type. Replace uploads a staged version only; Deploy remains a separate action and is blocked until the returned binding list matches the pre-upload binding list.

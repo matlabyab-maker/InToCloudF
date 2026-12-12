@@ -1,0 +1,39 @@
+InToCloudF — Requirements ledger
+
+IMPLEMENTED IN SOURCE
+- Independent Android project named InToCloudF.
+- Connect to a named Cloudflare Worker using Account ID, Worker Name and API Token.
+- Select local file named exactly index.js.
+- File Info: local file name/size and up to five Cloudflare version records.
+- Configuration Check: read Worker settings and report binding names/types, total bindings, secret-binding count, AI-binding count, compatibility date and flags. Secret values are never displayed.
+- Replace: read current Worker settings first; cancel safely if the binding list cannot be read; upload index.js as a new version without deploying.
+- Replace metadata includes keep_bindings for supported Cloudflare binding types, preserving existing bindings (including server-side secret values) from the previous upload.
+- Preserve compatibility_date, compatibility_flags, usage_model, limits and placement when returned by Cloudflare settings.
+- Verify staged version binding count from upload response or version-details endpoint. Deploy is blocked if binding verification is missing or count is lower than the pre-upload count.
+- Deploy: explicitly deploy the staged version to 100% traffic only after configuration verification passes.
+- Display Cloudflare API success/failure messages.
+- No Delete button.
+- No management of other files, folders, projects, DNS, or Secrets.
+- GitHub Actions push trigger for all branches and workflow_dispatch.
+- Java/Kotlin target 17.
+
+NOT IMPLEMENTED
+- Editing Worker bindings, secrets, routes, custom domains, or compatibility settings.
+- Downloading the remote source code.
+- Rollback UI or traffic-splitting controls.
+- Automated post-deploy URL health checks.
+
+PARTIAL / NEEDS TESTING
+- Cloudflare connection, settings read, binding retention, version upload, binding verification, and deployment must be tested with the user's real Account ID, Worker name and API Token.
+- keep_bindings preserves only bindings still present in Cloudflare's previous upload. It cannot recreate secrets or bindings already deleted before this app runs; those must be restored once in the Cloudflare dashboard.
+- Exact binding retention depends on Cloudflare API support and the token's Workers Scripts Read/Write permissions.
+- GitHub Actions build must be run in the user's repository.
+- File Info metadata availability depends on the Cloudflare API response and token permissions.
+- The project source has not been built with Gradle in this environment; no APK build success is claimed.
+
+
+Implemented correction (12 Dec 2026):
+- Replace builds keep_bindings from the actual existing Worker binding types returned by Cloudflare.
+- The upload-only type "inherit" is excluded from keep_bindings.
+- Replace remains an upload-only step; Deploy remains separate and is blocked unless the returned binding list is verified.
+- Must be retested against the user's Cloudflare Worker; no claim of live Cloudflare verification is made.
