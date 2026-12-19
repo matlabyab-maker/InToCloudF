@@ -4,14 +4,14 @@ IMPLEMENTED IN SOURCE
 - Independent Android project named InToCloudF.
 - Connect to a named Cloudflare Worker using Account ID, Worker Name and API Token.
 - Select local file named exactly index.js.
-- File Info: local file name/size and up to five Cloudflare version records.
-- Configuration Check: read Worker settings and report binding names/types, total bindings, secret-binding count, AI-binding count, compatibility date and flags. Secret values are never displayed.
+- File Info: local file name/size and up to five Cloudflare version records.\n- Save Current index.js: downloads the current Worker script from Cloudflare and opens Android's document picker to save it locally as index.js.
 - Replace: read current Worker settings first; cancel safely if the binding list cannot be read; upload index.js as a new version without deploying.
 - Replace metadata includes keep_bindings for supported Cloudflare binding types, preserving existing bindings (including server-side secret values) from the previous upload.
 - Preserve compatibility_date, compatibility_flags, usage_model, limits and placement when returned by Cloudflare settings.
-- Verify staged version binding count from upload response or version-details endpoint. Deploy is blocked if binding verification is missing or count is lower than the pre-upload count.
+- Verify staged version bindings. Deploy is blocked if binding verification is missing or the staged version does not retain the previous binding list.
 - Deploy: explicitly deploy the staged version to 100% traffic only after configuration verification passes.
 - Display Cloudflare API success/failure messages.
+- No standalone Configuration Check button or screen; safety checks remain internal to Replace and Deploy.
 - No Delete button.
 - No management of other files, folders, projects, DNS, or Secrets.
 - GitHub Actions push trigger for all branches and workflow_dispatch.
@@ -19,7 +19,7 @@ IMPLEMENTED IN SOURCE
 
 NOT IMPLEMENTED
 - Editing Worker bindings, secrets, routes, custom domains, or compatibility settings.
-- Downloading the remote source code.
+- Downloading additional remote Worker modules/assets; Save Current index.js retrieves the main script content only.
 - Rollback UI or traffic-splitting controls.
 - Automated post-deploy URL health checks.
 
@@ -29,11 +29,10 @@ PARTIAL / NEEDS TESTING
 - Exact binding retention depends on Cloudflare API support and the token's Workers Scripts Read/Write permissions.
 - GitHub Actions build must be run in the user's repository.
 - File Info metadata availability depends on the Cloudflare API response and token permissions.
-- The project source has not been built with Gradle in this environment; no APK build success is claimed.
+- No successful APK build or live Cloudflare test is claimed.
 
-
-Implemented correction (12 Dec 2026):
-- Replace builds keep_bindings from the actual existing Worker binding types returned by Cloudflare.
-- The upload-only type "inherit" is excluded from keep_bindings.
-- Replace remains an upload-only step; Deploy remains separate and is blocked unless the returned binding list is verified.
-- Must be retested against the user's Cloudflare Worker; no claim of live Cloudflare verification is made.
+Correction 1.2.0 — 2026-12-19
+- Removed the standalone Configuration Check button and its dedicated screen as requested.
+- Kept the automatic configuration and binding-preservation checks inside Replace and Deploy. These checks are safety protections and were not removed.
+- Kept the four main operations: Connect, File Info, Replace, Deploy. Select index.js remains a file-selection control.
+\n\nCorrection 1.3.0 — 2026-12-19\n- Added Save Current index.js. It requests the current Worker script content from Cloudflare and saves the returned bytes through Android Storage Access Framework.\n- The operation is read-only and does not replace or deploy anything.\n- Requires a Cloudflare token permission accepted by the script-content endpoint (Workers Scripts Read or another documented accepted permission).\n- Live API behavior and Android device save flow still require user testing.\n

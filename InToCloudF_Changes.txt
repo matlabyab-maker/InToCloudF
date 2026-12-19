@@ -1,48 +1,54 @@
 InToCloudF — Change Report
-Version: 1.1.0 (versionCode 2)
+Version: 1.3.0 (versionCode 4)
+Date: 2026-12-19
 
 PURPOSE
-Prevent accidental loss of existing Cloudflare Worker bindings when replacing index.js through InToCloudF.
+Simplify the app interface to the four agreed core operations while retaining automatic protection of Worker configuration during replacement.
 
 CHANGED FILES
 1) app/src/main/java/MainActivity.kt
-   - Added Configuration Check button.
-   - Added a read-only report of existing binding names/types, total bindings, secret binding count, Workers AI binding count, compatibility date and compatibility flags.
-   - Secret values are never displayed or copied into the app.
-   - Before Replace, reads the current Worker settings. If Cloudflare does not return the binding list, upload is cancelled rather than proceeding blindly.
-   - Adds Cloudflare keep_bindings metadata for supported binding types so Cloudflare retains existing bindings and secret values server-side from the previous upload.
-   - Carries forward compatibility date/flags and available usage model, limits and placement settings.
-   - Verifies bindings in the staged version using the upload response or the version-details API.
-   - Blocks Deploy if binding details cannot be verified or if the staged version reports fewer bindings than existed before upload.
-   - Keeps Replace and Deploy separate: Replace stages a version; Deploy remains a separate explicit action.
+   - Removed the standalone Configuration Check button.
+   - Removed its dedicated read-only configuration report function.
+   - Kept Connect, File Info, Replace and Deploy.
+   - Kept Select index.js as the required file-selection control.
+   - IMPORTANT: Replace still reads the existing Worker settings, refuses to upload if bindings cannot be read, sends keep_bindings for supported existing binding types, and verifies the staged version. Deploy remains blocked unless binding verification succeeds.
 
 2) app/build.gradle
-   - Increased versionCode to 2 and versionName to 1.1.0.
+   - Increased versionCode to 3.
+   - Set versionName to 1.2.0.
 
 3) InToCloudF_Requirements.txt
-   - Updated implemented and testing requirements for configuration preservation.
+   - Updated the requirements ledger to reflect the simplified interface and retained internal safety checks.
 
-IMPORTANT LIMITATION
-Cloudflare's keep_bindings mechanism retains bindings from the previous upload. It cannot restore a secret or binding that was already deleted before this updated app is used. If the Worker currently has no APP_ACCESS_TOKEN or AI binding, restore those once in Cloudflare Dashboard, then use this app for later replacements.
+4) README.md
+   - Updated user-facing button descriptions and removed the now-obsolete instruction to run Configuration Check manually.
 
-SECURITY
-- The app does not display secret values.
-- The app does not store the API token persistently.
-- The app does not deploy automatically after Replace.
+UNCHANGED SAFETY BEHAVIOR
+- Secret values are not displayed or stored by the app.
+- Existing bindings are retained through Cloudflare keep_bindings where supported.
+- Replace uploads a staged version only; it does not deploy automatically.
+- Deploy remains a separate explicit action and is blocked if binding preservation cannot be verified.
+- No DNS, Delete, extra file management, or paid service feature was added.
 
 BUILD STATUS
-Not built in this environment: Gradle is not installed in the execution environment. The GitHub Actions workflow remains configured to build :app:assembleDebug on pushes to all branches and by workflow_dispatch. A successful APK build is not claimed.
+Not built in this environment. No APK build success or live Cloudflare Replace/Deploy test is claimed. Run the GitHub Actions workflow to verify compilation and obtain the APK.
 
-CLOUDFlARE DOCUMENTATION BASIS
-- Workers Version Upload API: keep_bindings retains binding types from previous_upload.
-- Multipart upload metadata: bindings and compatibility settings are part of Worker upload metadata.
-- Worker version details API: can return the staged version's binding metadata for verification.
+Correction 1.3.0 — 2026-12-19
 
+CHANGED FILES
+1) app/src/main/java/MainActivity.kt
+   - Added the Save Current index.js button.
+   - Downloads the current Worker script content from Cloudflare's content endpoint using the entered Account ID, Worker Name and API Token.
+   - Opens Android's system document picker so the user chooses the save location; suggested filename is index.js.
+   - Writes the exact response bytes to the chosen destination.
+   - Reports download/save success, cancellation, or API/file errors.
+   - This operation is read-only and does not upload or deploy.
 
-Correction 1.1.1 — 2026-12-12
-- Fixed HTTP 400 / error 10021 caused by sending "inherit" as a keep_bindings type.
-- Removed the hard-coded keep_bindings type list.
-- keep_bindings is now generated from the binding types actually read from the selected Worker settings.
-- The special upload-only type "inherit" is explicitly excluded.
-- No secrets or token values are written to logs or reports.
-- Build and live Cloudflare Replace/Deploy tests remain pending.
+2) app/build.gradle
+   - Increased versionCode to 4 and versionName to 1.3.0.
+
+3) InToCloudF_Requirements.txt and README.md
+   - Documented the new save-current-script operation and its testing status.
+
+BUILD / TEST STATUS
+Not built in this environment. The Cloudflare endpoint and Android document-picker save flow have not yet been tested with the user's live Worker. The current script-content endpoint is documented by Cloudflare and requires an accepted Workers script permission.

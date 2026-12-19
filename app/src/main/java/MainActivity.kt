@@ -39,6 +39,8 @@ class MainActivity : Activity() {
     private var pendingUploadedBindingCount: Int = -1
     private var pendingConfigVerified: Boolean = false
     private var connected = false
+    private var pendingSaveBytes: ByteArray? = null
+    private val createScriptFile = 4102
 
     // keep_bindings expects binding TYPE names, not binding objects and not the
     // special upload-only type "inherit". Build the list from this Worker’s actual
@@ -90,7 +92,7 @@ class MainActivity : Activity() {
 
         content.addView(actionButton("Select index.js") { chooseFile() })
         content.addView(actionButton("File Info") { showFileInfo() })
-        content.addView(actionButton("Configuration Check") { checkConfiguration() })
+        content.addView(actionButton("Save Current index.js") { saveCurrentWorkerScript() })
         content.addView(actionButton("Replace") { uploadNewVersion() })
         content.addView(actionButton("Deploy") { deployPendingVersion() })
 
@@ -171,6 +173,24 @@ class MainActivity : Activity() {
             pendingConfigVerified = false
             fileLabel.text = "Selected: index.js (${formatBytes(size)})"
             showStatus("index.js selected. Connect before Replace.")
+        } else if (requestCode == createScriptFile && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            val bytes = pendingSaveBytes
+            if (bytes == null) {
+                showStatus("No downloaded Worker file is waiting to be saved.")
+                return
+            }
+            try {
+                contentResolver.openOutputStream(uri, "w")?.use { it.write(bytes) }
+                    ?: throw Exception("Could not open the selected destination.")
+                pendingSaveBytes = null
+                showStatus("SAVE SUCCESSFUL\\nCurrent Cloudflare Worker source saved as index.js\\nSize: ${formatBytes(bytes.size.toLong())}")
+            } catch (e: Exception) {
+                showStatus("SAVE FAILED\\n${e.message ?: "Could not write the file."}")
+            }
+        } else if (requestCode == createScriptFile && resultCode != RESULT_OK) {
+            pendingSaveBytes = null
+            showStatus("Save cancelled. Cloudflare Worker was not changed.")
         }
     }
 
@@ -197,6 +217,48 @@ class MainActivity : Activity() {
             connected = true
             val count = versions?.length() ?: 0
             showStatus("Connected. Worker: $worker. Version records found: $count.")
+        }
+    }
+
+    private fun saveCurrentWorkerScript() {
+        val v = values() ?: return
+        val (account, worker, token) = v
+        runTask("Downloading current index.js from Cloudflare...") {
+            val url = apiUrl(account, "workers/scripts/$worker/content/v2")
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.requestMethod = "GET"
+            conn.connectTimeout = 20000
+            conn.readTimeout = 60000
+            conn.setRequestProperty("Authorization", "Bearer $token")
+            conn.setRequestProperty("Accept", "application/javascript, text/plain, */*")
+            try {
+                val code = conn.responseCode
+                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                val responseBytes = stream?.use { it.readBytes() } ?: ByteArray(0)
+                if (code !in 200..299) {
+                    val detail = try {
+                        apiError(JSONObject(String(responseBytes, Charsets.UTF_8)), code)
+                    } catch (_: Exception) {
+                        "HTTP $code: ${String(responseBytes, Charsets.UTF_8).take(500)}"
+                    }
+                    throw Exception(detail)
+                }
+                if (responseBytes.isEmpty()) {
+                    throw Exception("Cloudflare returned an empty script. No file was saved.")
+                }
+                pendingSaveBytes = responseBytes
+                runOnUiThread {
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "application/javascript"
+                        putExtra(Intent.EXTRA_TITLE, "index.js")
+                    }
+                    startActivityForResult(intent, createScriptFile)
+                    showStatus("Downloaded current Worker source (${formatBytes(responseBytes.size.toLong())}). Choose where to save index.js.")
+                }
+            } finally {
+                conn.disconnect()
+            }
         }
     }
 
@@ -231,33 +293,6 @@ class MainActivity : Activity() {
                     .append("\nSource: ").append(meta?.optString("source", "not provided") ?: "not provided")
             }
             showStatus(info.toString())
-        }
-    }
-
-    private fun checkConfiguration() {
-        val v = values() ?: return
-        val (account, worker, token) = v
-        runTask("Checking Cloudflare Worker configuration...") {
-            val json = requestJson("GET", apiUrl(account, "workers/scripts/$worker/settings"), token)
-            if (!json.optBoolean("success")) throw Exception(apiError(json))
-            val result = json.optJSONObject("result") ?: throw Exception("No settings returned.")
-            val settings = result.optJSONObject("settings") ?: result
-            val bindings = settings.optJSONArray("bindings") ?: result.optJSONArray("bindings")
-                ?: throw Exception("Cloudflare did not return the bindings list. Check token permissions.")
-            var secretCount = 0
-            var aiCount = 0
-            val names = mutableListOf<String>()
-            for (i in 0 until bindings.length()) {
-                val item = bindings.optJSONObject(i) ?: continue
-                val type = item.optString("type", "unknown")
-                val name = item.optString("name", "unnamed")
-                names.add("$name ($type)")
-                if (type == "secret_text") secretCount++
-                if (type == "ai") aiCount++
-            }
-            val compatibilityDate = settings.optString("compatibility_date", "not returned")
-            val flags = settings.optJSONArray("compatibility_flags")?.length() ?: 0
-            showStatus("CLOUDFLARE CONFIGURATION REPORT\nWorker: $worker\nTotal bindings: ${bindings.length()}\nSecret bindings: $secretCount (values hidden by Cloudflare)\nWorkers AI bindings: $aiCount\nCompatibility date: $compatibilityDate\nCompatibility flags: $flags\n\n${if (names.isEmpty()) "No bindings found." else names.joinToString("\n")}")
         }
     }
 
